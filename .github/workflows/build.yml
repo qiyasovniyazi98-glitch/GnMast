@@ -1,0 +1,77 @@
+name: Build GnMast APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create app
+        run: |
+          flutter create --org com.gnmast --project-name gnmast app
+          cat > app/android/app/src/main/kotlin/com/gnmast/gnmast/MainActivity.kt <<'EOF'
+          package com.gnmast.gnmast
+          import android.app.Activity
+          import android.content.Intent
+          import android.net.Uri
+          import android.os.Bundle
+          import android.webkit.*
+          import io.flutter.embedding.android.FlutterActivity
+          class MainActivity: FlutterActivity() {
+            lateinit var web: WebView
+            var callback: ValueCallback<Array<Uri>>? = null
+            override fun onCreate(s: Bundle?) {
+              super.onCreate(s)
+              web = WebView(this)
+              web.settings.javaScriptEnabled = true
+              web.settings.domStorageEnabled = true
+              web.settings.allowFileAccess = true
+              web.webViewClient = WebViewClient()
+              web.webChromeClient = object: WebChromeClient() {
+                override fun onShowFileChooser(v: WebView?, c: ValueCallback<Array<Uri>>?, p: FileChooserParams?): Boolean {
+                  callback = c
+                  val i = Intent(Intent.ACTION_GET_CONTENT)
+                  i.type = "image/*"
+                  i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                  startActivityForResult(Intent.createChooser(i, "Şəkil seç"), 100)
+                  return true
+                }
+              }
+              setContentView(web)
+              web.loadUrl("https://qiyasovniyazi98-glitch.github.io/GnMast/")
+            }
+            override fun onActivityResult(r: Int, res: Int, d: Intent?) {
+              super.onActivityResult(r, res, d)
+              if (r == 100) {
+                var uris: Array<Uri>? = null
+                if (res == Activity.RESULT_OK && d != null) {
+                  if (d.clipData != null) {
+                    uris = Array(d.clipData!!.itemCount) { d.clipData!!.getItemAt(it).uri }
+                  } else if (d.data != null) uris = arrayOf(d.data!!)
+                }
+                callback?.onReceiveValue(uris)
+                callback = null
+              }
+            }
+            @Deprecated("Deprecated")
+            override fun onBackPressed() {
+              if (web.canGoBack()) web.goBack() else super.onBackPressed()
+            }
+          }
+          EOF
+          sed -i 's/android:label="gnmast"/android:label="GnMast"/' app/android/app/src/main/AndroidManifest.xml
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' app/android/app/src/main/AndroidManifest.xml
+      - name: Build APK
+        run: cd app && flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GnMast-APK
+          path: app/build/app/outputs/flutter-apk/app-release.apk
