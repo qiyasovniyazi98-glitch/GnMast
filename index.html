@@ -252,4 +252,30 @@ $("app").innerHTML=page==="home"?home():page==="fav"?favPage():page==="post"?pos
 page==="chat"?chatPage():page==="profile"?profilePage():page==="myads"?myAds():
 page==="notif"?notifPage():page==="settings"?settingsPage():page==="mycomp"?myComp():home()}
 render();
+</script><script>
+const SB="https://ifjlwdiffoqtxiswbqbm.supabase.co/rest/v1/",KEY="sb_publishable_PtEjLvMGzyTmX2MFTnCbqw_OmVnOpG6";
+const H={apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=minimal"};
+const get=async t=>(await fetch(SB+t+"?select=*",{headers:H})).json();
+const put=async(t,rows)=>{await fetch(SB+t+"?id=gt.-999",{method:"DELETE",headers:H}).catch(()=>{});
+await fetch(SB+t+"?name=not.is.null",{method:"DELETE",headers:H}).catch(()=>{});
+if(rows.length)await fetch(SB+t,{method:"POST",headers:H,body:JSON.stringify(rows)})};
+let last="";
+async function push(){let j=localStorage.getItem("gnmast");if(j===last)return;last=j;let s=JSON.parse(j);
+await put("profiles",s.users);await put("ads",s.ads);
+await put("chats",s.chats.map(({id,...x})=>x));
+await put("complaints",s.complaints.map(({id,...x})=>x));
+await put("notifs",s.notifs.map(({id,...x})=>x));
+await put("banned",s.banned.map(name=>({name})));
+await put("sharers",s.sharers.map(name=>({name})));
+if(s.cur){await fetch(SB+"favs?user=eq."+encodeURIComponent(s.cur),{method:"DELETE",headers:H});
+if(s.favs.length)await fetch(SB+"favs",{method:"POST",headers:H,body:JSON.stringify(s.favs.map(ad=>({user:s.cur,ad})))})}
+await put("reklam",s.reklam?[{id:1,...s.reklam}]:[])}
+async function load(){try{let[users,ads,chats,complaints,notifs,banned,sharers,reklam,favs]=await Promise.all(
+["profiles","ads","chats","complaints","notifs","banned","sharers","reklam","favs"].map(get));
+if(users.length){S.users=users;S.ads=ads;S.chats=chats;S.complaints=complaints;S.notifs=notifs;
+S.banned=banned.map(x=>x.name);S.sharers=sharers.map(x=>x.name);S.reklam=reklam[0]||null;
+S.favs=favs.filter(x=>x.user===S.cur).map(x=>x.ad);
+localStorage.setItem("gnmast",JSON.stringify(S));last=localStorage.getItem("gnmast");render()}
+else{last="";await push()}}catch(e){}}
+load();setInterval(push,3000);
 </script></body></html>
