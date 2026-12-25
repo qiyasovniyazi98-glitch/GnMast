@@ -1,0 +1,255 @@
+<!DOCTYPE html><html lang="az"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GnMast</title><style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#000;color:#fff;padding-bottom:78px}
+button{background:#fff;color:#000;border:0;border-radius:14px;padding:12px 16px;font-weight:700;cursor:pointer}
+input,select,textarea{width:100%;padding:13px;margin:7px 0;border-radius:13px;border:1px solid #00c853;background:#111;color:#fff}
+.top{position:sticky;top:0;background:#000;z-index:5;padding:14px;border-bottom:1px solid #00c853}
+.logo{font-size:30px;font-weight:900;text-align:center}.emerald{color:#00e676;text-shadow:0 0 8px #00e676,0 0 18px #ffd700;font-weight:800}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.card{background:#0b0b0b;border:1px solid #00c853;border-radius:18px;padding:14px;margin:12px;box-shadow:0 0 14px #003d1f}
+.cats{display:flex;gap:10px;overflow-x:auto;padding:12px}.cat{min-width:92px;text-align:center;background:#111;border:1px solid #00c853;border-radius:16px;padding:12px;color:#fff}
+.cat b{font-size:34px;display:block}.ad{position:relative}.ad img.main{width:100%;height:230px;object-fit:cover;border-radius:14px}
+.hammer{position:absolute;left:10px;top:10px;background:#000;color:#fff;font-size:22px;padding:7px 10px}.hammer.on{color:#00e676}
+.dots{position:absolute;right:10px;top:10px;background:#000;color:#fff;font-size:22px;padding:5px 12px}
+.del{position:absolute;left:10px;bottom:10px;background:red;color:#fff}.bottom{position:fixed;bottom:0;left:0;right:0;background:#000;border-top:1px solid #00c853;display:flex;z-index:9}
+.bottom button{flex:1;background:#000;color:#fff;border-radius:0;padding:10px 2px;font-size:12px;position:relative}
+.plus{font-size:24px!important}.badgeDot{position:absolute;top:4px;right:18px;width:12px;height:12px;background:#fff;border:2px solid #00e676;border-radius:50%}
+.hidden{display:none!important}.chip{background:#111;color:#fff;border:1px solid #fff}.chip.on{background:#00e676;color:#000}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20;overflow:auto;padding:18px}.gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+.gallery img{min-width:100%;height:330px;object-fit:cover;scroll-snap-align:start;border-radius:16px}
+.small{font-size:13px;color:#ccc}.red{color:red;font-weight:800}.gold{color:#ffd700;text-shadow:0 0 10px #ffd700}
+.avatar{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #00e676;display:block;margin:auto}
+.msg{background:#123;padding:10px;border-radius:14px;margin:8px}.msg.me{background:#064;margin-left:50px}.msg img{max-width:100%;border-radius:12px}
+.menu button{width:100%;margin:6px 0;text-align:left}.reklam{margin:12px;border:2px solid gold;border-radius:16px;overflow:hidden}.reklam img{width:100%;height:170px;object-fit:cover}
+</style></head><body>
+<div id="app"></div>
+<div class="bottom" id="bottom">
+<button onclick="go('home')">🏠<br>Ana səhifə</button>
+<button onclick="go('fav')">🔨<br>Seçilmişlər</button>
+<button class="plus" onclick="go('post')">＋<br><span style="font-size:12px">Elan yerləşdir</span></button>
+<button onclick="go('chat')">💬<br>Chat<span id="chatDot"></span></button>
+<button onclick="go('profile')">👤<br>Profil</button></div>
+<div id="modal"></div>
+<script>
+const CATS=[["Usta xidmətləri","👷"],["Tikinti Təmir","🏗️"],["Tikinti mağazası","🏪"],["Dizayn və Layihə","📐"],["Texnika İcarəsi","🚜"],["Tikinti Alətləri","🛠️"],["İş Elanları","💼"],["Ümumi","📦"]];
+const CITIES=["Abşeron","Ağcabədi","Ağdam","Ağdaş","Ağstafa","Ağsu","Astara","Babək","Bakı","Balakən","Beyləqan","Bərdə","Biləsuvar","Cəbrayıl","Cəlilabad","Culfa","Daşkəsən","Dəliməmmədli","Füzuli","Gədəbəy","Gəncə","Goranboy","Göyçay","Göygöl","Hacıqabul","Horadiz","Xaçmaz","Xankəndi","Xırdalan","Xızı","Xocalı","Xocavənd","İmişli","İsmayıllı","Kəlbəcər","Kəngərli","Kürdəmir","Laçın","Lənkəran","Lerik","Masallı","Mingəçevir","Naftalan","Naxçıvan","Neftçala","Oğuz","Ordubad","Qax","Qazax","Qəbələ","Qobustan","Quba","Qubadlı","Qusar","Saatlı","Sabirabad","Salyan","Samux","Sədərək","Şabran","Şahbuz","Şamaxı","Şəki","Şəmkir","Şərur","Şirvan","Şuşa","Siyəzən","Sumqayıt","Tərtər","Tovuz","Ucar","Yardımlı","Yevlax","Zaqatala","Zəngilan","Zərdab"];
+let S=JSON.parse(localStorage.getItem("gnmast")||"null")||{users:[{name:"GnMast",pass:"1998",mail:"admin@gnmast.az",type:"Qurucu",role:"admin",date:new Date().toDateString(),avatar:"",phone:"",badges:["✔️"]}],
+ads:[{id:1,title:"Peşəkar usta xidməti",text:"Təmir və tikinti işləri görülür.",cat:"Usta xidmətləri",city:"Bakı",price:50,cond:"Yeni",shop:"GnMast",phone:"0500000000",owner:"GnMast",imgs:[],date:new Date().toLocaleString()}],
+cur:null,favs:[],hidden:[],complaints:[],chats:[],notifs:[],reklam:null,sharers:[],banned:[]};
+let page="home",filter={q:"",cat:"",city:"",max:""},editId=null,postImgs=[],regType="",chatWith=null,forgotCode="";
+const save=()=>localStorage.setItem("gnmast",JSON.stringify(S));
+const $=id=>document.getElementById(id), esc=s=>String(s||"").replace(/</g,"&lt;");
+const me=()=>S.users.find(u=>u.name===S.cur);
+const isAdmin=()=>me()&&(me().role==="admin"||me().role==="moderator");
+function go(p){page=p;if(p==="home")filter={q:"",cat:"",city:"",max:""};render();window.scrollTo(0,0)}
+function modal(h){$("modal").innerHTML=`<div class="modal"><button onclick="closeM()">✕ Bağla</button>${h}</div>`}
+function closeM(){$("modal").innerHTML=""}
+function tick(u){let x=S.users.find(a=>a.name===u);if(!x)return"";let t=x.role==="admin"?' <span style="color:#2196f3">✔️</span>':"";let v=x.vip?' <span style="color:red">🔨</span>':"";return t+v+(x.badges?x.badges.filter(b=>b!=="✔️").map(b=>` <span class="gold">${b}</span>`).join(""):"")}
+function auth(){return `<div class="top"><div class="logo emerald">GnMast</div></div><div class="card">
+<h2 class="emerald">Qeydiyyatdan keç / Daxil ol</h2>
+<input id="loginName" placeholder="Gmail və ya istifadəçi adı">
+<input id="loginPass" type="password" placeholder="Şifrə">
+<button style="width:100%" onclick="login()">Daxil ol</button>
+<p><a href="#" onclick="forgot();return false" style="color:#00e676">Şifrəni unutdum</a></p>
+<hr><h3 class="emerald">Qeydiyyat</h3>
+<input id="rName" placeholder="İstifadəçi adı"><input id="rPass" type="password" placeholder="Şifrə">
+<input id="rPass2" type="password" placeholder="Şifrə təkrar"><input id="rMail" placeholder="Mail ünvanı">
+<p>Kateqoriya seç:</p><div class="row" style="flex-wrap:wrap">
+${["Mən Şirkətəm","Mən Ustayam","Mən Texnikayam","Mən Sahibkaram"].map(t=>`<button class="chip" onclick="regType='${t}';document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));this.classList.add('on')">${t}</button>`).join("")}
+</div><br><button style="width:100%" onclick="register()">Təsdiqlə</button></div>`}
+function login(){let n=$("loginName").value.trim(),p=$("loginPass").value;
+let u=S.users.find(x=>(x.name===n||x.mail===n)&&x.pass===p);
+if(!u)return alert("Ad və ya şifrə səhvdir");if(S.banned.includes(u.name))return alert("Hesabınız ban olunub");
+S.cur=u.name;save();go("home")}
+function register(){let n=$("rName").value.trim(),p=$("rPass").value;
+if(!n||!p||!$("rMail").value||!regType)return alert("Hamısını doldur və kateqoriya seç");
+if(p!==$("rPass2").value)return alert("Şifrələr eyni deyil");
+if(S.users.some(x=>x.name===n))return alert("Bu ad var");
+S.users.push({name:n,pass:p,mail:$("rMail").value,type:regType,role:"user",date:new Date().toDateString(),avatar:"",phone:"",badges:[]});
+S.cur=n;save();alert("Qeydiyyat tamamlandı");go("home")}
+function forgot(){modal(`<div class="card"><h2 class="emerald">Şifrəni unutdum</h2>
+<input id="fMail" placeholder="Mail ünvanı"><button onclick="sendCode()">Kodu göndər</button>
+<input id="fCode" placeholder="Kodu köçür / yapışdır">
+<input id="fNew" type="password" placeholder="Yeni şifrə">
+<button onclick="resetPass()">Təsdiqlə</button></div>`)}
+function sendCode(){forgotCode=String(Math.floor(1000+Math.random()*9000));
+// SERVER QOŞULANDA: kod bu mailə göndəriləcək -> $("fMail").value
+alert("Sınaq kodu: "+forgotCode)}
+function resetPass(){if($("fCode").value!==forgotCode)return alert("Kod səhvdir");
+let u=S.users.find(x=>x.mail===$("fMail").value);if(!u)return alert("Mail tapılmadı");
+u.pass=$("fNew").value;save();closeM();alert("Şifrə yeniləndi, qeydiyyat tamamlandı")}
+</script><script>
+function adCard(a){let fav=S.favs.includes(a.id);
+return `<div class="card ad">
+${a.imgs&&a.imgs[0]?`<img class="main" src="${a.imgs[0]}" onclick="detail(${a.id})">`:`<div class="main" style="height:180px;background:#111;border-radius:14px;text-align:center;font-size:80px" onclick="detail(${a.id})">🏗️</div>`}
+<button class="hammer ${fav?"on":""}" onclick="toggleFav(${a.id})">🔨</button>
+<button class="dots" onclick="adMenu(${a.id})">⋮</button>
+${isAdmin()?`<button class="del" onclick="delAd(${a.id})">Sil</button>`:""}
+<h3 class="emerald" onclick="detail(${a.id})">${esc(a.title)}</h3>
+<b class="emerald">${esc(a.price)} AZN</b>
+<p class="small">${esc(a.city)} • ${esc(a.cat)} • ${esc(a.date)}</p>
+<p onclick="detail(${a.id})">${esc(a.owner)}${tick(a.owner)}</p></div>`}
+function home(){let ads=S.ads.filter(a=>!S.hidden.includes(a.id)&&
+(!filter.cat||a.cat===filter.cat)&&(!filter.city||a.city===filter.city)&&
+(!filter.max||+a.price<=+filter.max)&&
+(!filter.q||(a.title+a.text+a.owner).toLowerCase().includes(filter.q.toLowerCase())));
+return `<div class="top"><div class="logo emerald">GnMast</div>
+${me()&&me().role==="admin"?`<button style="width:100%" onclick="adminPanel()">👑 Rəhbərlik Paneli</button>`:""}
+${me()&&me().role==="moderator"?`<button style="width:100%" onclick="adminPanel()">🛡️ Moderator Paneli</button>`:""}
+<div class="row"><input id="search" placeholder="Axtarış" value="${esc(filter.q)}" oninput="filter.q=this.value;renderAds()">
+<button style="flex:0" onclick="filterBox()">⚙️ Filtr</button></div></div>
+${S.reklam?`<div class="reklam">${S.reklam.img?`<img src="${S.reklam.img}">`:""}<div style="padding:12px" class="emerald">${esc(S.reklam.text)}</div></div>`:""}
+<div class="cats">${CATS.map(c=>`<button class="cat" onclick="filter.cat='${c[0]}';render()"><b>${c[1]}</b>${c[0]}</button>`).join("")}</div>
+<div id="ads">${ads.map(adCard).join("")||"<p style='text-align:center'>Elan yoxdur</p>"}</div>`}
+function renderAds(){let a=$("ads");if(a){let keep=filter.q;render();$("search").focus();$("search").value=keep}}
+function filterBox(){modal(`<div class="card"><h2 class="emerald">Filtr</h2>
+<input id="fName" placeholder="Ada görə" value="${esc(filter.q)}">
+<input id="fPrice" type="number" placeholder="Qiymətə görə (maksimum AZN)">
+<select id="fCity"><option value="">Şəhər seç</option>${CITIES.map(c=>`<option>${c}</option>`).join("")}</select>
+<button style="width:100%" onclick="filter.q=$('fName').value;filter.max=$('fPrice').value;filter.city=$('fCity').value;closeM();render()">Təsdiqlə</button></div>`)}
+function toggleFav(id){let a=S.ads.find(x=>x.id===id);
+if(S.favs.includes(id))S.favs=S.favs.filter(x=>x!==id);
+else{S.favs.push(id);S.notifs.push({to:a.owner,text:S.cur+" elanınızı seçilmişlərə əlavə etdi"})}
+save();render()}
+function adMenu(id){modal(`<div class="card menu"><button onclick="complaint(${id})">Şikayət et</button>
+<button onclick="S.hidden.push(${id});save();closeM();render()">Görmək istəmirəm</button></div>`)}
+function complaint(id){let a=S.ads.find(x=>x.id===id);
+modal(`<div class="card"><h3 class="emerald">Şikayət səbəbi</h3><textarea id="cText"></textarea>
+<button onclick="S.complaints.push({from:S.cur,against:'${a.owner}',ad:${id},text:$('cText').value});S.notifs.push({to:'GnMast',text:'Yeni şikayət gəldi'});save();closeM();alert('Şikayət Adminə göndərildi')">Şikayəti göndər</button></div>`)}
+function delAd(id){if(confirm("Elan silinsin?")){S.ads=S.ads.filter(a=>a.id!==id);save();render()}}
+function detail(id){let a=S.ads.find(x=>x.id===id);let others=S.ads.filter(x=>x.owner===a.owner&&x.id!==id);
+modal(`<div class="card"><div class="gallery">${a.imgs&&a.imgs.length?a.imgs.map(i=>`<img src="${i}">`).join(""):"<div style='min-width:100%;font-size:100px;text-align:center'>🏗️</div>"}</div>
+<h2 class="emerald">${esc(a.title)}</h2><h3 class="emerald">${esc(a.price)} AZN</h3>
+<p class="small">${esc(a.date)} • ${esc(a.city)} • ${esc(a.cat)} • ${esc(a.cond)}</p>
+<p>${esc(a.text)}</p><p><b>${esc(a.shop)}</b></p>
+<p>${esc(a.owner)}${tick(a.owner)}</p>
+<h3 class="emerald">İstifadəçinin paylaşdığı elanlar</h3>${others.map(adCard).join("")||"<p>Başqa elanı yoxdur</p>"}
+<div class="row"><button onclick="openChat('${a.owner}')">💬 Mesaj yaz</button>
+<button onclick="window.open('https://wa.me/994${String(a.phone).replace(/^0/,"").replace(/\D/g,"")}')">WhatsApp</button></div></div>`)}
+function postPage(){let a=editId?S.ads.find(x=>x.id===editId):{};
+return `<div class="top"><div class="logo emerald">${editId?"Elana düzəliş et":"Elan yerləşdir"}</div></div><div class="card">
+<label>Şəkil yerləşdir (maksimum 10)</label>
+<input type="file" accept="image/*" multiple onchange="loadImgs(this)">
+<div id="pre">${(postImgs.length?postImgs:(a.imgs||[])).map(i=>`<img src="${i}" style="width:80px;height:80px;object-fit:cover;border-radius:10px;margin:4px">`).join("")}</div>
+<input id="pTitle" placeholder="Elan başlığı" value="${esc(a.title)}">
+<textarea id="pText" maxlength="3500" rows="6" placeholder="Elan haqqında (3500 hərf)">${esc(a.text)}</textarea>
+<select id="pCat"><option value="">Kateqoriya seç</option>${CATS.map(c=>`<option ${a.cat===c[0]?"selected":""}>${c[0]}</option>`).join("")}</select>
+<select id="pCity"><option value="">Şəhər / rayon seç</option>${CITIES.map(c=>`<option ${a.city===c?"selected":""}>${c}</option>`).join("")}</select>
+<div class="row"><input id="pPrice" type="number" placeholder="Qiymət" value="${esc(a.price)}"><b>AZN</b></div>
+<select id="pCond"><option>Yeni</option><option ${a.cond==="İkinci əl"?"selected":""}>İkinci əl</option></select>
+<input id="pShop" placeholder="Rəsmi Mağazanın Adı" value="${esc(a.shop)}">
+<input id="pPhone" placeholder="Əlaqə nömrəsi" value="${esc(a.phone)}">
+<button style="width:100%" onclick="publish()">${editId?"Təsdiqlə":"Elanı dərc et"}</button></div>`}
+function loadImgs(inp){postImgs=[];[...inp.files].slice(0,10).forEach(f=>{let r=new FileReader();
+r.onload=e=>{postImgs.push(e.target.result);render()};r.readAsDataURL(f)})}
+function publish(){let d={title:$("pTitle").value,text:$("pText").value,cat:$("pCat").value,city:$("pCity").value,
+price:$("pPrice").value,cond:$("pCond").value,shop:$("pShop").value,phone:$("pPhone").value};
+if(!d.title||!d.cat||!d.city||!d.price)return alert("Başlıq, kateqoriya, şəhər və qiyməti doldur");
+if(editId){let a=S.ads.find(x=>x.id===editId);Object.assign(a,d);if(postImgs.length)a.imgs=postImgs}
+else S.ads.unshift({id:Date.now(),...d,owner:S.cur,imgs:postImgs,date:new Date().toLocaleString()});
+editId=null;postImgs=[];save();alert("Elan dərc edildi");go("home")}
+function favPage(){return `<div class="top"><div class="logo emerald">Seçilmişlər 🔨</div></div>`+
+(S.ads.filter(a=>S.favs.includes(a.id)).map(adCard).join("")||"<p style='text-align:center'>Seçilmiş elan yoxdur</p>")}
+  </script><script>
+function chatPage(){let names=[...new Set(S.chats.filter(c=>c.from===S.cur||c.to===S.cur).map(c=>c.from===S.cur?c.to:c.from))];
+if(chatWith){let ms=S.chats.filter(c=>(c.from===S.cur&&c.to===chatWith)||(c.from===chatWith&&c.to===S.cur));
+return `<div class="top"><button onclick="chatWith=null;render()">←</button> <b class="emerald">${esc(chatWith)}${tick(chatWith)}</b></div>
+${ms.map(m=>`<div class="msg ${m.from===S.cur?"me":""}">${m.img?`<img src="${m.img}">`:""}<p>${esc(m.text)}</p></div>`).join("")}
+<div class="card"><input type="file" accept="image/*" onchange="sendImg(this)">
+<div class="row"><input id="msgText" placeholder="Cavab yaz"><button style="flex:0" onclick="sendMsg()">Göndər</button></div></div>`}
+return `<div class="top"><div class="logo emerald">Chat</div></div>`+
+(names.map(n=>`<div class="card row"><b onclick="openChat('${n}')">${esc(n)}${tick(n)}</b>
+<button style="flex:0" onclick="chatMenu('${n}')">⋮</button></div>`).join("")||"<p style='text-align:center'>Mesaj yoxdur</p>")}
+function openChat(n){if(n===S.cur)return alert("Özünə mesaj yaza bilməzsən");chatWith=n;closeM();go("chat")}
+function chatMenu(n){modal(`<div class="card menu"><button onclick="S.chats=S.chats.filter(c=>!(c.from==='${n}'||c.to==='${n}'));save();closeM();render()">Mesajı sil</button></div>`)}
+function sendMsg(){let t=$("msgText").value;if(!t)return;
+S.chats.push({from:S.cur,to:chatWith,text:t,read:false});save();render()}
+function sendImg(inp){let r=new FileReader();r.onload=e=>{S.chats.push({from:S.cur,to:chatWith,text:"",img:e.target.result});save();render()};r.readAsDataURL(inp.files[0])}
+function profilePage(){let u=me();
+return `<div class="top"><div class="logo emerald">Profil</div></div><div class="card">
+<img class="avatar" src="${u.avatar||""}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22><text y=%2280%22 font-size=%2280%22>👤</text></svg>'">
+<label>Profil şəklini dəyiş</label><input type="file" accept="image/*" onchange="changeAvatar(this)">
+<h2 style="text-align:center">${esc(u.name)}${tick(u.name)}</h2>
+<button onclick="editName()">✏️ Ad soyadı dəyiş</button>
+<p>📞 ${esc(u.phone||"Nömrə yoxdur")}<br>✉️ ${esc(u.mail)}</p>
+<button onclick="editContact()">✏️ Nömrə və maili dəyiş</button>
+${u.role==="admin"?`<p><button onclick="openChat('GnMast')">Əlaqə</button></p>`:""}
+<div class="menu">
+<button onclick="go('myads')">Mənim elanlarım</button>
+<button onclick="go('notif')">Bildirişlər</button>
+<button onclick="go('settings')">Parametrlər</button>
+<button onclick="go('fav')">Seçilmişlər</button>
+<button onclick="go('mycomp')">Şikayətlər</button>
+<button onclick="S.cur=null;save();render()">Çıxış</button></div></div>`}
+function changeAvatar(inp){let r=new FileReader();r.onload=e=>{me().avatar=e.target.result;save();render()};r.readAsDataURL(inp.files[0])}
+function editName(){modal(`<div class="card"><input id="newName" value="${esc(me().name)}">
+<button onclick="let o=me().name,n=$('newName').value;me().name=n;S.cur=n;S.ads.forEach(a=>{if(a.owner===o)a.owner=n});save();closeM();render()">Təsdiqlə</button></div>`)}
+function editContact(){modal(`<div class="card"><input id="newPhone" placeholder="Nömrə" value="${esc(me().phone)}">
+<input id="newMail" placeholder="Mail" value="${esc(me().mail)}">
+<button onclick="me().phone=$('newPhone').value;me().mail=$('newMail').value;save();closeM();render()">Təsdiqlə</button></div>`)}
+function myAds(){return `<div class="top"><div class="logo emerald">Mənim elanlarım</div></div>`+
+S.ads.filter(a=>a.owner===S.cur).map(a=>adCard(a)+`<div class="row" style="margin:0 12px">
+<button onclick="editId=${a.id};postImgs=[];go('post')">✏️ Düzəliş et</button>
+<button onclick="delAd(${a.id})">🗑️ Sil</button></div>`).join("")}
+function notifPage(){let n=S.notifs.filter(x=>x.to===S.cur);
+return `<div class="top"><div class="logo emerald">Bildirişlər</div>
+<button onclick="S.notifs=S.notifs.filter(x=>x.to!==S.cur);save();render()">Hamısını sil</button></div>`+
+(n.map(x=>`<div class="card">${esc(x.text)}</div>`).join("")||"<p style='text-align:center'>Bildiriş yoxdur</p>")}
+function settingsPage(){return `<div class="top"><div class="logo emerald">Parametrlər</div></div><div class="card menu">
+<button onclick="changePass()">Şifrəni dəyiş</button>
+<button onclick="if(confirm('Hesab silinsin?')){S.users=S.users.filter(u=>u.name!==S.cur);S.cur=null;save();render()}">Hesabı sil</button>
+<button onclick="vipPage()">VIP Ol</button></div>`}
+function changePass(){modal(`<div class="card"><input value="${esc(me().name)}" readonly>
+<input id="np" type="password" placeholder="Yeni şifrə"><input id="nm" placeholder="Mail ünvanı">
+<button onclick="me().pass=$('np').value;save();closeM();alert('Şifrə yeniləndi')">Təsdiqlə</button></div>`)}
+function vipPage(){modal(`<div class="card"><h2 class="emerald">VIP Ol 🔨</h2>
+<p>Tətbiqi WhatsApp-da 3 dostuna paylaş, profilində qırmızı çəkic görünsün.</p>
+<button onclick="shareApp()">Tətbiqi paylaş</button></div>`)}
+function shareApp(){window.open("https://wa.me/?text="+encodeURIComponent("GnMast tətbiqini yüklə!"));
+me().vip=true;if(!S.sharers.includes(S.cur))S.sharers.push(S.cur);save();closeM();render();alert("Qırmızı çəkic verildi 🔨")}
+function myComp(){return `<div class="top"><div class="logo emerald">Şikayətlərim</div></div>`+
+S.complaints.filter(c=>c.from===S.cur).map(c=>`<div class="card"><span class="red">${esc(c.against)}</span><p>${esc(c.text)}</p></div>`).join("")}
+function adminPanel(){let mod=me().role==="moderator";
+modal(`<div class="card menu"><h2 class="emerald">Rəhbərlik Paneli</h2>
+<button onclick="panelComplaints()">Şikayətlər</button>
+<button onclick="panelSharers()">Paylaşanlar</button>
+<button onclick="panelReklam()">Reklam paylaş</button>
+${mod?"":`<button onclick="panelBadge()">İşarə Ver</button>
+<button onclick="panelVip()">Vip et / Rütbə ver</button>
+<button onclick="panelUsers()">Ümumi istifadəçi sayı: ${S.users.length}</button>
+<button onclick="panelToday()">Bu gün kim qeydiyyatdan keçdi</button>`}
+</div>`)}
+function panelComplaints(){modal(`<div class="card"><h2 class="emerald">Şikayətlər</h2>`+
+(S.complaints.map(c=>`<div class="card">Şikayət edən: ${esc(c.from)}<br>Şikayət olunan: <span class="red">${esc(c.against)}</span>
+<p>${esc(c.text)}</p><button onclick="if(!S.banned.includes('${c.against}'))S.banned.push('${c.against}');save();alert('Ban edildi')">⋮ Ban et</button></div>`).join("")||"Şikayət yoxdur")+"</div>")}
+function panelSharers(){modal(`<div class="card"><h2 class="emerald">Paylaşanlar</h2>`+
+S.sharers.map(n=>`<p onclick="closeM();detail(S.ads.find(a=>a.owner==='${n}')?.id||1)">${esc(n)}${tick(n)}</p>`).join("")+"</div>")}
+function panelReklam(){modal(`<div class="card"><h2 class="emerald">Reklam paylaş</h2>
+<input type="file" accept="image/*" id="rekImg"><textarea id="rekText" placeholder="Reklam mətni"></textarea>
+<button onclick="saveReklam()">Təsdiqlə</button></div>`)}
+function saveReklam(){let f=$("rekImg").files[0],t=$("rekText").value;
+if(!f){S.reklam={img:"",text:t};save();closeM();render();return}
+let r=new FileReader();r.onload=e=>{S.reklam={img:e.target.result,text:t};save();closeM();render()};r.readAsDataURL(f)}
+function panelBadge(){modal(`<div class="card"><h2 class="emerald">İşarə Ver</h2>
+<input id="bUser" placeholder="İstifadəçinin adı">
+<select id="bIcon"><option>⛑️</option><option>🔨</option><option>📌</option><option>🏢</option><option>✏️</option></select>
+<p class="gold">⛑️ Tikinti dəbilqəsi • 🔨 Qızılı çəkic • 📌 Mismar • 🏢 Bina • ✏️ Qələm</p>
+<button onclick="let u=S.users.find(x=>x.name===$('bUser').value);if(!u)return alert('Tapılmadı');u.badges=u.badges||[];u.badges.push($('bIcon').value);save();alert('İşarə verildi')">Təsdiqlə</button></div>`)}
+function panelVip(){modal(`<div class="card"><h2 class="emerald">Vip et / Rütbə ver</h2>
+<input id="vUser" placeholder="İstifadəçinin adı">
+<select id="vRole"><option value="vip">VIP</option><option value="moderator">MODERATOR</option></select>
+<button onclick="let u=S.users.find(x=>x.name===$('vUser').value);if(!u)return alert('Tapılmadı');
+if($('vRole').value==='vip')u.vip=true;else u.role='moderator';save();alert('Verildi')">Təsdiqlə</button></div>`)}
+function userList(list,title){modal(`<div class="card"><h2 class="emerald">${title}</h2>`+
+list.map(u=>`<p>${esc(u.name)}${tick(u.name)} • ${esc(u.type||"")} • ${esc(u.mail)}</p>`).join("")+"</div>")}
+function panelUsers(){userList(S.users,"Ümumi istifadəçilər: "+S.users.length)}
+function panelToday(){userList(S.users.filter(u=>u.date===new Date().toDateString()),"Bu gün qeydiyyatdan keçənlər")}
+function render(){let unread=S.chats.some(c=>c.to===S.cur&&!c.read);
+$("chatDot").innerHTML=unread?'<span class="badgeDot"></span>':"";
+$("bottom").style.display=S.cur?"flex":"none";
+if(!S.cur){$("app").innerHTML=auth();return}
+$("app").innerHTML=page==="home"?home():page==="fav"?favPage():page==="post"?postPage():
+page==="chat"?chatPage():page==="profile"?profilePage():page==="myads"?myAds():
+page==="notif"?notifPage():page==="settings"?settingsPage():page==="mycomp"?myComp():home()}
+render();
+</script></body></html>
