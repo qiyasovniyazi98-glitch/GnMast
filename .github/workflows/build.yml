@@ -13,11 +13,13 @@ jobs:
           npm init -y
           npm i @capacitor/core @capacitor/cli @capacitor/android
           mkdir www && cp index.html www/
-          npx cap init App com.app.x --web-dir www
+          npx cap init GnMast com.gnmast.app --web-dir www
           npx cap add android
-          sed -i '/android:icon/d;/android:roundIcon/d' android/app/src/main/AndroidManifest.xml
+          pip install -q pillow
+          python3 -c "from PIL import Image;import glob,os;im=Image.open(glob.glob('IMG-*')[0]).convert('RGB');[(os.makedirs(f'android/app/src/main/res/mipmap-{d}',exist_ok=True),im.resize((s,s)).save(f'android/app/src/main/res/mipmap-{d}/ic_launcher.png'),im.resize((s,s)).save(f'android/app/src/main/res/mipmap-{d}/ic_launcher_round.png')) for d,s in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]]"
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
           cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: app
+          name: GnMast
           path: android/app/build/outputs/apk/debug/app-debug.apk
