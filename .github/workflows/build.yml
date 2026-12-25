@@ -69,7 +69,17 @@ jobs:
           EOF
           sed -i 's/android:label="gnmast"/android:label="GnMast"/' app/android/app/src/main/AndroidManifest.xml
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' app/android/app/src/main/AndroidManifest.xml
-      - name: Build APK
+     - name: Logo
+        run: |
+          pip install pillow -q
+          rm -rf app/android/app/src/main/res/mipmap-anydpi-v26
+          python3 - <<'PY'
+          from PIL import Image
+          im=Image.open("IMG-20261221-WA0609.jpg").convert("RGB")
+          for d,s in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
+              im.resize((s,s)).save(f"app/android/app/src/main/res/mipmap-{d}/ic_launcher.png")
+          PY
+         - name: Build APK
         run: cd app && flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
