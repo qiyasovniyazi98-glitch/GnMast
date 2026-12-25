@@ -1,6 +1,7 @@
-name: Build GnMast APK
+name: Build APK
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 jobs:
   build:
@@ -17,59 +18,13 @@ jobs:
       - name: Create app
         run: |
           flutter create --org com.gnmast --project-name gnmast app
-          cat > app/android/app/src/main/kotlin/com/gnmast/gnmast/MainActivity.kt <<'EOF'
-          package com.gnmast.gnmast
-          import android.app.Activity
-          import android.content.Intent
-          import android.net.Uri
-          import android.os.Bundle
-          import android.webkit.*
-          import io.flutter.embedding.android.FlutterActivity
-          class MainActivity: FlutterActivity() {
-            lateinit var web: WebView
-            var callback: ValueCallback<Array<Uri>>? = null
-            override fun onCreate(s: Bundle?) {
-              super.onCreate(s)
-              web = WebView(this)
-              web.settings.javaScriptEnabled = true
-              web.settings.domStorageEnabled = true
-              web.settings.allowFileAccess = true
-              web.webViewClient = WebViewClient()
-              web.webChromeClient = object: WebChromeClient() {
-                override fun onShowFileChooser(v: WebView?, c: ValueCallback<Array<Uri>>?, p: FileChooserParams?): Boolean {
-                  callback = c
-                  val i = Intent(Intent.ACTION_GET_CONTENT)
-                  i.type = "image/*"
-                  i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                  startActivityForResult(Intent.createChooser(i, "Şəkil seç"), 100)
-                  return true
-                }
-              }
-              setContentView(web)
-              web.loadUrl("https://qiyasovniyazi98-glitch.github.io/GnMast/")
-            }
-            override fun onActivityResult(r: Int, res: Int, d: Intent?) {
-              super.onActivityResult(r, res, d)
-              if (r == 100) {
-                var uris: Array<Uri>? = null
-                if (res == Activity.RESULT_OK && d != null) {
-                  if (d.clipData != null) {
-                    uris = Array(d.clipData!!.itemCount) { d.clipData!!.getItemAt(it).uri }
-                  } else if (d.data != null) uris = arrayOf(d.data!!)
-                }
-                callback?.onReceiveValue(uris)
-                callback = null
-              }
-            }
-            @Deprecated("Deprecated")
-            override fun onBackPressed() {
-              if (web.canGoBack()) web.goBack() else super.onBackPressed()
-            }
-          }
-          EOF
+          mkdir -p app/assets
+          cp index.html app/assets/index.html
+          python3 -c 'import pathlib; p=pathlib.Path("app/pubspec.yaml"); t=p.read_text(); t=t.replace("  cupertino_icons:", "  webview_flutter: ^4.10.0\n  cupertino_icons:"); t=t.replace("\nflutter:\n", "\nflutter:\n  assets:\n    - assets/index.html\n"); p.write_text(t)'
+          printf '%s' 'import "package:flutter/material.dart"; import "package:webview_flutter/webview_flutter.dart"; void main()=>runApp(const MaterialApp(debugShowCheckedModeBanner:false,home:Home())); class Home extends StatefulWidget{const Home({super.key}); @override State<Home> createState()=>_HomeState();} class _HomeState extends State<Home>{late final WebViewController c; @override void initState(){super.initState(); c=WebViewController()..setJavaScriptMode(JavaScriptMode.unrestricted)..loadFlutterAsset("assets/index.html");} @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:WebViewWidget(controller:c)));}' > app/lib/main.dart
           sed -i 's/android:label="gnmast"/android:label="GnMast"/' app/android/app/src/main/AndroidManifest.xml
-          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' app/android/app/src/main/AndroidManifest.xml
-     - name: Logo
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/><application|' app/android/app/src/main/AndroidManifest.xml
+      - name: Logo
         run: |
           pip install pillow -q
           rm -rf app/android/app/src/main/res/mipmap-anydpi-v26
@@ -79,7 +34,7 @@ jobs:
           for d,s in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
               im.resize((s,s)).save(f"app/android/app/src/main/res/mipmap-{d}/ic_launcher.png")
           PY
-         - name: Build APK
+      - name: Build APK
         run: cd app && flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
